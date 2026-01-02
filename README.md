@@ -25,12 +25,93 @@ firstaid-qa-rag/
 │       │   ├── indexing.py    # Dataset indexing
 │       │   └── rag.py         # RAG query pipeline
 │       ├── llm/              # LLM integrations
-│       │   └── claude.py      # Claude API wrapper
+│       │   ├── claude.py      # Claude API wrapper
+│       │   └── groq.py        # Groq API wrapper
 │       └── cli.py            # Command-line interface
 ├── requirements.txt          # Dependencies
 ├── main.py                   # Entry point
 └── README.md                # This file
 ```
+
+## Docker Setup
+
+### Quick Start with Docker Compose
+
+The easiest way to run the service is with Docker Compose, which includes both the application and Qdrant vector database:
+
+1. **Build and start services**
+
+   ```bash
+   # Using Make commands (recommended)
+   make build
+   make up
+
+   # Or directly with docker compose
+   docker compose build
+   docker compose up -d
+   ```
+
+2. **Index the dataset**
+
+   ```bash
+   make index
+   # Or: docker compose exec firstaid-rag python main.py index --recreate
+   ```
+
+3. **Query the system**
+
+   ```bash
+   make query QUERY="How to treat a minor burn?"
+   # Or: docker compose exec firstaid-rag python main.py query "How to treat a minor burn?"
+   ```
+
+4. **View logs**
+
+   ```bash
+   make logs
+   # Or: docker compose logs -f
+   ```
+
+5. **Stop services**
+   ```bash
+   make down
+   # Or: docker compose down
+   ```
+
+### Docker Commands
+
+- `make build` - Build the Docker image
+- `make up` - Start all services (Qdrant + FirstAid RAG)
+- `make down` - Stop all services
+- `make shell` - Open a bash shell in the service container
+- `make index` - Index the dataset
+- `make query QUERY="your question"` - Query the RAG system
+- `make info` - Show collection information
+- `make clean` - Remove all containers, images, and volumes
+
+### Environment Configuration
+
+Create a `.env` file in the project root with your API keys:
+
+```bash
+# For Claude API
+ANTHROPIC_API_KEY=your_anthropic_api_key_here
+
+# For Groq API
+GROQ_API_KEY=your_groq_api_key_here
+```
+
+The docker-compose.yml will automatically mount this file into the container.
+
+### Architecture
+
+The Docker setup includes:
+
+- **qdrant service**: Official Qdrant image with persistent storage
+- **firstaid-rag service**: Your application with Python dependencies
+- Health checks to ensure Qdrant is ready before starting the app
+- Persistent volume for Qdrant data
+- Model cache volume to avoid re-downloading embeddings
 
 ## Installation
 
@@ -38,13 +119,14 @@ firstaid-qa-rag/
 
 - Python 3.8+
 - Qdrant vector database running locally (default: localhost:6333)
+- Docker and Docker Compose (for containerized setup)
 
 ### Setup
 
 1. **Clone the repository**
 
    ```bash
-   git clone <repository-url>
+   git clone https://github.com/MatanFc/firstaid-rag
    cd firstaid-qa-rag
    ```
 
@@ -198,16 +280,22 @@ print(response)
 
 ```python
 from src.firstaid_rag import FirstAidRAG
-from src.firstaid_rag.llm.groq import query_with_groq, GroqIntegration
+from src.firstaid_rag.llm.groq import query_with_groq
 
 # Simple function call
 rag = FirstAidRAG()
 response = query_with_groq(rag, "How to treat a burn?")
 print(response)
 
-# Using the class with streaming
-groq_client = GroqIntegration(model="llama-3.1-70b-versatile")
-response = groq_client.query(rag, "CPR steps", stream=True)
+# With streaming
+response = query_with_groq(rag, "CPR steps", stream=True)
+
+# With specific model
+response = query_with_groq(
+    rag,
+    "What are the signs of a heart attack?",
+    model="llama-3.1-70b-versatile"
+)
 ```
 
 ## Troubleshooting
@@ -326,25 +414,6 @@ def query_with_new_llm(rag: FirstAidRAG, question: str) -> str:
     # Your LLM integration here
     return response
 ```
-
-## Contributing
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Add tests if applicable
-5. Submit a pull request
-
-## License
-
-[Specify your license here]
-
-## Acknowledgments
-
-- FirstAidQA dataset from HuggingFace
-- BGE embedding model from BAAI
-- Qdrant vector database
-- Sentence Transformers library
 
 ## Disclaimer
 
